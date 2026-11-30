@@ -35,3 +35,7 @@
 ## 1.5.1
 - GUIDE.md: AdGuard Home note — PS5 stays on pfSense DNS (parental filter blocks the
   playstation service via AdGuard; per-client allow rules documented as fallback).
+
+## 1.5.2
+- TOOLS.md: "Installing and running an .fpkg" section (USB root, etaHEN installer,
+  /data/etaHen/games for folder dumps, kstuff requirement, FW limit).

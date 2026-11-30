@@ -119,3 +119,20 @@ Game and controller updates use different hosts (`*.dl.playstation.net`, CDN) an
 are NOT blocked. The pin script additionally deletes any downloaded
 `/update/PS5UPDATE.PUP`. To disable the block: delete that domain override and
 press Apply.
+
+## Installing and running an .fpkg (game backup)
+
+- A PS5 game backup is a **`.fpkg`** (fake-signed package). A `.pkg` is an official/
+  homebrew package (e.g. ItemzFlow) — game backups are never `.pkg`. If a dump was
+  misnamed `.pkg`, rename it to `.fpkg` (same container, magic `7F 43 4E 54`).
+- **Where**: put the `.fpkg` at the **root of an exFAT USB stick**. (Folder-format
+  dumps without a single .fpkg go to `/data/etaHen/games/` on the console instead —
+  move them there with websrv :8084 / ftpsrv :2121.)
+- **How**: PS5 jailbroken with **kstuff + etaHEN loaded** → open etaHEN's package
+  installer (Settings → etaHEN / PKG prompt), pick the USB drive, install the `.fpkg`.
+  ItemzFlow's PKG installer works too.
+- **Run**: after install the game icon appears on the home screen — select and launch.
+- Requirements: kstuff loaded (fpkg support; v1.15+ on FW > 11.60), game requires
+  FW ≤ 13.40, enough free space on internal storage (or an external M.2).
+- Tethered: after every full PS5 boot, re-run the User's Guide exploit and re-send
+  kstuff + etaHEN before installing or launching fpkg.
