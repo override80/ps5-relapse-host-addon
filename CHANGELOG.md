@@ -42,3 +42,7 @@
 
 ## 1.5.3
 - GUIDE.md: QUICK START section 0 (next-boot full-chain checklist) at the top.
+
+## 1.5.4
+- TOOLS.md: "How sending a payload works" + exact CLI commands (nc probes, send_payload.py,
+  nc one-liner, shell usage, pin).

@@ -136,3 +136,44 @@ press Apply.
   FW ≤ 13.40, enough free space on internal storage (or an external M.2).
 - Tethered: after every full PS5 boot, re-run the User's Guide exploit and re-send
   kstuff + etaHEN before installing or launching fpkg.
+
+## How "sending" a payload works + exact CLI commands
+
+After the exploit succeeds, the PS5 runs the **ELF loader (elfldr)** listening on
+**TCP 9021**. "Sending" a payload = open a TCP connection to `10.11.12.74:9021` and
+stream the ELF file bytes; the loader maps the ELF into memory and executes it as a
+new process on the console. Each payload then opens its own service (shsrv :2323,
+ftpsrv :2121, websrv :8084, kstuff = fpkg support, etaHEN = homebrew enabler).
+
+Inside the add-on container (from the hassio host):
+
+```bash
+C=$(sudo docker ps --format '{{.Names}}' | grep ps5_relapse)
+sudo docker exec -it "$C" bash
+export PS5_HOST=10.11.12.74
+
+# 0. is the exploit up? (elfldr listening)
+nc -z -w 4 $PS5_HOST 9021 && echo "9021 OPEN" || echo "9021 CLOSED"
+
+# 1. send payloads — either with the helper (prints loader response):
+python3 /app/tools/send_payload.py $PS5_HOST 9021 /app/tools/shsrv-ps5.elf
+python3 /app/tools/send_payload.py $PS5_HOST 9021 /app/tools/kstuff.elf
+python3 /app/tools/send_payload.py $PS5_HOST 9021 /app/tools/etaHEN-2.5B.bin
+
+#    ...or with plain nc (same thing on the wire):
+# nc -w 5 $PS5_HOST 9021 < /app/tools/shsrv-ps5.elf
+
+# 2. verify each service came up:
+nc -z -w 4 $PS5_HOST 2323 && echo "shsrv OPEN" || echo "shsrv CLOSED"
+
+# 3. use the shell (type commands after connecting):
+nc $PS5_HOST 2323          # or: telnet $PS5_HOST 2323
+#   e.g.: df -h /data   ls /user/app   cat /update/...   exit
+
+# 4. pin the firmware over the shell:
+cd /app/tools/ps5-firmware-pin && python3 pin/ps5-fw-pin.py --host $PS5_HOST
+```
+
+From any other LAN machine (Mac/PC) instead of the container, use the same commands
+with the tools copied locally (e.g. from `hassio:/tmp/tools/new/ps5-exploit-host/tools/`)
+or plain `nc`/`python3` — the PS5 only cares about the TCP stream to port 9021.
