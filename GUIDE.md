@@ -7,6 +7,42 @@ Companion files: `TOOLS.md` (per-tool commands), `PLAN.md` (design), `CONTEXT.md
 
 ---
 
+## 0. QUICK START — next time you plug the PS5 in (full chain)
+
+**If the WebKit Autoloader pkg is installed** (autoload.txt = shsrv, kstuff,
+etaHEN): just power on, wait ~60 s — the exploit auto-runs and payloads load;
+HA sensors 9021/2323 turn on and the pin automation runs. Done.
+
+**If not yet installed** (manual chain):
+
+1. Power on the PS5 (wired if you want WoL). **Wait 30–60 s idle** after boot.
+2. PS5: Settings → Guide and Tips, Health and Safety, Other Information →
+   User's Guide → accept the self-signed cert → wait for
+   **`elfldr is listening on port 9021`**.
+3. On hassio, inside the add-on container:
+   ```bash
+   C=$(sudo docker ps --format '{{.Names}}' | grep ps5_relapse)
+   sudo docker exec -it "$C" bash
+   export PS5_HOST=10.11.12.74
+   python3 /app/tools/send_payload.py $PS5_HOST 9021 /app/tools/shsrv-ps5.elf
+   python3 /app/tools/send_payload.py $PS5_HOST 9021 /app/tools/kstuff.elf      # before etaHEN
+   python3 /app/tools/send_payload.py $PS5_HOST 9021 /app/tools/etaHEN-2.5B.bin
+   cd /app/tools/ps5-firmware-pin && python3 pin/ps5-fw-pin.py --host $PS5_HOST
+   ```
+4. Verify: `nc -z 10.11.12.74 9021` and `nc -z 10.11.12.74 2323` → OPEN.
+5. PS5 (once): Automatic Downloads → System Software and Apps → Off.
+   Update screen ever appears → press ✕, never confirm.
+6. Then: dump discs (§4), install/run fpkg (§5), FTP/websrv (§6).
+
+**If it fails** (13.40 flaky): `unexpected oid state` / hang at `checking aio
+groups` / panic → hold power ~10 s (hard reset) → step 1.
+
+**To automate fully later**: send `webkit-autoloader-installer_v0.8.4.elf` once,
+put shsrv/kstuff/etaHEN in `/data/ps5_autoloader/autoload.txt`, keep the HA
+payload automation disabled.
+
+---
+
 ## 1. What this is
 
 A tethered jailbreak of a PS5 (firmware 13.40) using the public **Relapse** exploit

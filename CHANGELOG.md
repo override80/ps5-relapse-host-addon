@@ -39,3 +39,6 @@
 ## 1.5.2
 - TOOLS.md: "Installing and running an .fpkg" section (USB root, etaHEN installer,
   /data/etaHen/games for folder dumps, kstuff requirement, FW limit).
+
+## 1.5.3
+- GUIDE.md: QUICK START section 0 (next-boot full-chain checklist) at the top.
