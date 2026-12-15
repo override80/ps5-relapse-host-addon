@@ -1,4 +1,4 @@
-import { int64 } from "./utils/int64.js";
+import { int64 } from "./utils/int64.js?v=20261031";
 
 const O_NONBLOCK = 0x4;
 const PROT_RW = 0x3, PROT_RWX = 0x7;

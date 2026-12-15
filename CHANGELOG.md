@@ -53,3 +53,10 @@
 
 ## 1.5.6
 - MANUAL.md (full day-to-day manual) added to the repo and the image at /app/MANUAL.md.
+
+## 1.6.0
+- Swapped the served exploit site to the manos555555/Relapse-Exploit fork (pre-flight
+  offset checks, payload menu, 5/5 stable on 13.60). Kept our serve_tls.py (path
+  mapping + /__log capture, beacon re-applied to the fork site.js).
+- Merged the fork payloads into /app/tools (etaHEN-13.60.elf, kstuff-lite, ShadowMountPlus,
+  WebKit-Autoloader-Installer v0.6.2, PKG-Manager, onionHEN, garlic-savemgr, zftpd, ...).
