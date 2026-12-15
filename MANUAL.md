@@ -20,8 +20,13 @@ HA sensors 9021/2323 turn on and the pin automation runs. Done.
 
 1. Power on the PS5 (wired if you want WoL). **Wait 30–60 s idle** after boot.
 2. PS5: Settings → Guide and Tips, Health and Safety, Other Information →
-   User's Guide → accept the self-signed cert → wait for
-   **`elfldr is listening on port 9021`**.
+   User's Guide → accept the self-signed cert → the page shows a **Jailbreak**
+   button → press it → the exploit runs on the page (watch the scrolling log;
+   it ends with **`elfldr is listening on port 9021`** and a payload menu).
+   If the button appears to do nothing, the page reloaded to the same menu:
+   that meant `run.html` was missing from the served site (fixed in add-on
+   v1.6.1). Full on-PS5 log can be read afterwards from hassio:
+   `curl -sk --resolve manuals.playstation.net:443:10.11.12.98 https://manuals.playstation.net/__log`
 3. On hassio, inside the add-on container:
    ```bash
    C=$(sudo docker ps --format '{{.Names}}' | grep ps5_relapse)

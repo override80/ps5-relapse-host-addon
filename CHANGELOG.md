@@ -54,6 +54,12 @@
 ## 1.5.6
 - MANUAL.md (full day-to-day manual) added to the repo and the image at /app/MANUAL.md.
 
+## 1.6.1
+- Fixed "Jailbreak button does nothing": the fork's index.html links to run.html,
+  which was missing from our copy, so serve_tls.py's index.html fallback re-served
+  the menu page. Added run.html from upstream (verified offsets/, payloads/, src/
+  are complete vs manos555555/Relapse-Exploit).
+
 ## 1.6.0
 - Swapped the served exploit site to the manos555555/Relapse-Exploit fork (pre-flight
   offset checks, payload menu, 5/5 stable on 13.60). Kept our serve_tls.py (path
