@@ -295,6 +295,14 @@ Never repoint AdGuard's upstream away from 10.11.12.254.
   many modes. Roster updates are delivered via 2K's in-game service (needs PSN) →
   **not available offline**; scene patch tools only cover PSN patch PKGs ≤ your FW,
   not 2K rosters.
+- **2026-12-15 confirmed:** 2K27's latest patch requires FW > 13.60 — after allowing
+  the update-check XML (host override id 7, `feu01.ps5.update.playstation.net`), the
+  console prompts **"update system software"** when checking for the 2K27 update.
+  **Never confirm (✕ to dismiss).** The PUP download is DNS-blocked (domain override
+  id 0, `dXX01…` SERVFAIL) so it can't install anyway — but if it ever succeeded,
+  the next reboot would force-install 14.x and the jailbreak would be gone.
+  Consequence: on 13.60 you can only play 2K27 at its **base disc version**, no patch.
+  Same rule for any game whose latest patch needs newer FW.
 
 ## 14. Safety notes
 
