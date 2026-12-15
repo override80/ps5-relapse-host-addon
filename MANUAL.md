@@ -331,6 +331,13 @@ Never repoint AdGuard's upstream away from 10.11.12.254.
   many modes. Roster updates are delivered via 2K's in-game service (needs PSN) →
   **not available offline**; scene patch tools only cover PSN patch PKGs ≤ your FW,
   not 2K rosters.
+- **Playability verdict (2026-12-15, community-verified):** 2K27 (PPSA35889) IS playable
+  on jailbroken 13.60 — but ONLY as a folder dump (ShadowMountPlus R/W + delete
+  `libScePlayGo.sprx` from `fakelib`, see §5), and ONLY offline modes: Play Now,
+  Learn 2K, MyNBA/MyGM, The W. Online modes, rosters and patches need PSN →
+  unavailable (ban risk). The disc-installed app gets stuck at Learn2K; the dump
+  with the fakelib fix does not. Latest PSN patch (needs FW > 13.60) can't be
+  installed → you play an older patch level, fine for offline modes.
 - **2026-12-15 confirmed:** 2K27's latest patch requires FW > 13.60 — after allowing
   the update-check XML (host override id 7, `feu01.ps5.update.playstation.net`), the
   console prompts **"update system software"** when checking for the 2K27 update.
