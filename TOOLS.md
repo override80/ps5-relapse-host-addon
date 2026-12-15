@@ -70,6 +70,21 @@ groups`, hard-reset the PS5 (hold power ~10 s) and retry.
   (`/mnt/...`). `ftpsrv-ps5.elf` gives the same over FTP on **:2121**.
   `shsrv` (shell on :2323) also works: `telnet $PS5_HOST 2323`.
 - After installing, the game appears on the home screen — launch it.
+- **13.60 launch failure (`CE-100022-5`)**: single-file fpkg installs don't launch
+  on 13.60 with old kstuff. Two fixes: (a) load `kstuff-ng-v1.04.elf` (FW 1.00–13.60,
+  FPKG patch) and retry; (b) convert the fpkg to a **folder dump** with PKG Folderizer
+  and mount it with `ShadowMountPlus_1.7beta11.elf`.
+- **PKG Folderizer** (converts fpkg → ShadowMountPlus folder, runs ON the PS5):
+  download `PPSA99180.zip` v01.101.000 from
+  `github.com/desstannsoftware/ps5-pkg-folderizer/releases` (sha256
+  `79f232e2067d6ff54ffc0a6758608c5220ae559d4b4c708d2ea8ae6a439dccb5`),
+  extract, copy the `PPSA99180` **folder** to the USB root, then on the PS5 use
+  websrv (:8084) to copy `/mnt/usbX/PPSA99180` → `/data/homebrew/PPSA99180`.
+  Needs kstuff + elfldr (9021) + ShadowMountPlus loaded. Then launch the
+  **PKG Folderizer** app from the home screen, pick the game pkg, choose output
+  drive/format (folder → `/data/etaHEN/games/` internal or `/mnt/usbX/etaHEN/games/`
+  on USB), Start. When done, ShadowMountPlus picks the game up automatically.
+  A copy of the zip is staged at `tools/homebrew/PPSA99180-01.101.000.zip`.
 
 ```bash
 python3 /app/tools/send_payload.py $PS5_HOST 9021 /app/tools/ps5-app-dumper_v2.10.elf
