@@ -217,16 +217,19 @@ gives a browser Payload Manager on :8084.
   one-way, still jailbreakable.
 - **Game updates vs firmware block (2026-12-15):** the PS5 game-update *check* queries
   `fXX01.ps5.update.playstation.net` (region eu → `feu01…`), which serves the XML
-  with latest FW + PUP URL + per-game minimum firmware — that host is under the
-  blocked domain, so update checks failed with a DNS error. Game patch *downloads*
-  come from `gst.prod.dl.playstation.net` / `sgst.prod.dl.playstation.net`
-  (`dl.playstation.net`) and were never blocked. Fix applied: **host override id 7**
-  `feu01.ps5.update.playstation.net → 184.25.52.237` (akamai IP resolved via DoH;
-  host overrides beat the domain override in Unbound). Now the update check works,
-  patches download, and the PUP host `dXX01.ps5.update.playstation.net` stays
-  SERVFAIL-blocked (verified). If the XML stops resolving (akamai IP rotation),
-  re-resolve via `https://1.1.1.1/dns-query?name=feu01.ps5.update.playstation.net&type=A`
-  and update host override id 7. To revert: delete host override id 7.
+  with latest FW + PUP URL + per-game minimum firmware — under the blocked domain, so
+  update checks fail with a DNS error. Game patch *downloads* come from
+  `gst.prod.dl.playstation.net` / `sgst.prod.dl.playstation.net` (`dl.playstation.net`)
+  and are never blocked. A temporary **host override id 7**
+  (`feu01.ps5.update.playstation.net → 184.25.52.237`, host overrides beat the domain
+  override in Unbound) was tried to let update checks through — but 2K27's latest
+  patch requires FW > 13.60, so the console just prompted "update system software".
+  **Decision: reverted (host override id 7 deleted 2026-12-15).** Update checks fail
+  silently with a DNS error again; firmware PUP stays blocked (domain override id 0).
+  To re-allow update checks temporarily: re-create host override
+  `feu01.ps5.update.playstation.net → <akamai IP>` (resolve via
+  `https://1.1.1.1/dns-query?name=feu01.ps5.update.playstation.net&type=A`), delete it
+  again afterwards.
 - **Safety of game-only updates:** the patch itself is fine to install with kstuff
   loaded, BUT (a) check the patch's required FW first — if it needs > 13.60 the game
   won't launch while jailbroken (the feu01 XML lists per-game minimum FW); (b) any
@@ -263,7 +266,12 @@ Never repoint AdGuard's upstream away from 10.11.12.254.
 
 ## 12. Rollback
 
-- pfSense: delete Domain Override id 0 and Host Override id 7 → Apply.
+- pfSense: delete Domain Override id 0 (Host Override id 7 already deleted) → Apply.
+- **Disable debug menus ("debugs off")**: edit `/data/etaHEN/config-1360-port.ini`
+  (via FTP :2121) → `PS5Debug=0` (hides Debug Settings) and `toolbox_auto_start=0`
+  (toolbox doesn't auto-open); both take effect on next etaHEN start. If the
+  Debug Settings entry is still visible in the current session (ps5debug-NG loaded),
+  one reboot clears it — payloads don't survive a reboot.
 - hassio: remove `/usr/share/hassio/share/nginx/nginx_proxy/ps5-relapse.conf` and
   `/usr/share/hassio/ssl/manuals_*.pem`, restart nginx add-on, uninstall the add-on.
 - PS5: `python3 pin/ps5-fw-unpin.py --host 10.11.12.74` (while jailbroken).
