@@ -14,6 +14,9 @@ function writeLog(message, type = "log", replace = false) {
   if (type === "info" || type === "success") marker = "+";
   line.textContent = `[${marker}] ${message}`;
   output.scrollTop = output.scrollHeight;
+  // Mirror every log line to the host server (POST /__log) so the full log can
+  // be read afterwards via GET /__log even if the on-screen log scrolls by.
+  try { navigator.sendBeacon("/__log", line.textContent + "\n"); } catch (e) {}
 }
 
 function writeEvent(name, detail, type) {

@@ -21,6 +21,48 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
+    LOG_FILE = ROOT / "exploit-log.txt"
+
+    def _append_log(self, text):
+        try:
+            with open(self.LOG_FILE, "a", encoding="utf-8") as f:
+                f.write(text)
+        except Exception:
+            pass
+
+    def do_POST(self):
+        # Log beacon from the exploit page (navigator.sendBeacon("/__log", ...))
+        if self.path.split("?", 1)[0] == "/__log":
+            length = int(self.headers.get("Content-Length") or 0)
+            body = self.rfile.read(length).decode("utf-8", "replace") if length else ""
+            self._append_log(body)
+            self.send_response(204)
+            self.end_headers()
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+    def do_GET(self):
+        # GET /__log -> full captured log; GET /__log?clear=1 -> truncate it
+        if self.path.split("?", 1)[0] == "/__log":
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            if "clear" in query:
+                try:
+                    self.LOG_FILE.write_text("")
+                except Exception:
+                    pass
+            try:
+                data = self.LOG_FILE.read_bytes()
+            except Exception:
+                data = b""
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        else:
+            super().do_GET()
+
     def translate_path(self, path):
         # The PS5 User's Guide requests deep paths like /document/en/ps5/...
         # Map any requested path onto the repo: try the full path, then strip
