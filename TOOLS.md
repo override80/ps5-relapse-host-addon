@@ -195,3 +195,16 @@ cd /app/tools/ps5-firmware-pin && python3 pin/ps5-fw-pin.py --host $PS5_HOST
 From any other LAN machine (Mac/PC) instead of the container, use the same commands
 with the tools copied locally (e.g. from `hassio:/tmp/tools/new/ps5-exploit-host/tools/`)
 or plain `nc`/`python3` — the PS5 only cares about the TCP stream to port 9021.
+
+## Uninstalling a game/homebrew (PS5_Uninstaller)
+
+- `tools/homebrew/PPSA99986-v0.1.18.zip` (Yahballon/PS5_Uninstaller, sha256
+  `40d093c19450bf6c51da49b2560597cfda4b3fa260cb80307a971cc136882f67`): native
+  homebrew that removes games/homebrew/USB pkg folders via `sceAppInstUtilAppUnInstall`.
+- Install: extract, push the `PPSA99986` folder to `/data/homebrew/` over FTP
+  (python3 ftplib walk, like the folderizer). Launch on the PS5 from the home
+  screen, or via shsrv: `hbldr /data/homebrew/PPSA99986/eboot.bin`.
+- Controls: D-pad up/down to select, L1/R1 switch category, X/Square to open the
+  uninstall confirmation, confirm to delete. Use e.g. to remove a game whose
+  downloaded update requires FW > console FW (then re-insert the disc to
+  reinstall the base version).
