@@ -166,10 +166,20 @@ Only dump discs you own. Keep the console offline (PSN requires FW 14.10).
   then install from a browser at `http://10.11.12.74:12800` (upload the .pkg).
   ItemzFlow's PKG installer works too (it lists `.fpkg`).
 - **Run**: the game icon appears on the home screen → select and launch.
-- Requirements: kstuff loaded (v1.15+ on FW > 11.60; we ship v1.6.7), game requires
-  FW ≤ 13.60, enough free space (internal or external M.2).
+- Requirements: kstuff loaded, game requires FW ≤ 13.60, enough free space.
 - fpkg backups are fake-signed → they install on **any** jailbroken PS5 (useful
   for a future PS5 Pro). Tethered: re-send kstuff+etaHEN after every full boot.
+- **TROUBLESHOOTING — launch fails with `CE-100022-5` ("cannot be started")**: this
+  is the 13.60 fpkg-launch failure (SCE_KERNEL_ERROR_EINVA). The old `kstuff.elf`
+  / etaHEN-bundled kstuff-lite do NOT patch fpkg launch on 13.60. Fix: load
+  **kstuff-ng v1.04** (`/app/tools/kstuff-ng-v1.04.elf`, EchoStretch/kstuff-ng,
+  supports FW 1.00–13.60 incl. FPKG patch, sha256-verified):
+  ```bash
+  python3 /app/tools/send_payload.py $PS5_HOST 9021 /app/tools/kstuff-ng-v1.04.elf
+  ```
+  then launch the game again. If it still fails, the 13.60 fallback is
+  folder-format dumps + ShadowMountPlus (`ShadowMountPlus_1.7beta11.elf`, games
+  in `/data/etaHEN/games/` or USB `/etaHEN/games/`), not single-file fpkg installs.
 
 ## 6. File transfer / file manager
 
