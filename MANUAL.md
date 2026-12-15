@@ -143,17 +143,28 @@ Only dump discs you own. Keep the console offline (PSN requires FW 14.10).
 
 ## 5. Loading and running an .fpkg backup
 
-- A PS5 game backup is a **`.fpkg`** (fake-signed). `.pkg` = official/homebrew
-  package (e.g. ItemzFlow) — game backups are never `.pkg`. If a backup was
-  misnamed `.pkg`, rename to `.fpkg` — same container, PS5 magic `7F 46 49 48`
-  (`\x7fFIH`; PS4 uses `7F 43 4E 54`). Example: the two files on the 2TB exFAT
-  drive were renamed to `UP1018-PPSA01593_00-HOGWARTSLEGACY01-A0100-V0100.fpkg`
-  and `UP2470-PPSA02100_00-STRAYSIEA0000000-A0105-V0105.fpkg`.
-- **Where**: `.fpkg` at the **root of an exFAT USB stick** (the 2TB drive is
-  already exFAT — PS5-readable as-is).
-- **How**: PS5 jailbroken with **kstuff + etaHEN loaded** → etaHEN package installer
-  (Settings → etaHEN / PKG prompt) → pick USB → install. ItemzFlow's PKG installer
-  works too.
+- A PS5 game backup is a fake-signed package (PS5 magic `7F 46 49 48` = `\x7fFIH`;
+  PS4 uses `7F 43 4E 54`). The **extension matters for the installer UI**: the
+  native **Package Installer (etaHEN Toolbox → Package Installer) only lists
+  `.pkg` files at the USB root** — a `.fpkg` file there shows "no packages".
+  So for the native installer keep the name **`.pkg`** (kstuff patches the
+  signature check, so fake-signed content installs). The `.fpkg` extension is
+  what ItemzFlow / PS5 Xplorer / ShadowMount look for instead.
+  Example: the two backups on the 2TB exFAT drive stay as
+  `UP1018-PPSA01593_00-HOGWARTSLEGACY01-A0100-V0100.pkg` and
+  `UP2470-PPSA02100_00-STRAYSIEA0000000-A0105-V0105.pkg` at the drive root.
+- **Where**: `.pkg` at the **root of an exFAT USB stick** (the 2TB drive is
+  already exFAT — PS5-readable as-is). Subfolders are NOT scanned by the native
+  installer; to rename/move files on the USB while it's in the PS5, load
+  `websrv-ps5.elf` and use http://10.11.12.74:8084 → `/mnt/usb0`.
+- **How**: PS5 jailbroken with **kstuff + etaHEN loaded** → etaHEN Toolbox →
+  **Package Installer** → the `.pkg` files at the USB root are listed → select →
+  install. If the list is empty: (1) files must be `.pkg` (not `.fpkg`) at the USB
+  **root**, (2) the USB must be mounted (check Settings → Storage, or websrv
+  :8084 → `/mnt/usb0`), (3) kstuff must be loaded (autoloader does this).
+  Fallback: enable **Direct Package Installer V2** in etaHEN Toolbox → Services,
+  then install from a browser at `http://10.11.12.74:12800` (upload the .pkg).
+  ItemzFlow's PKG installer works too (it lists `.fpkg`).
 - **Run**: the game icon appears on the home screen → select and launch.
 - Requirements: kstuff loaded (v1.15+ on FW > 11.60; we ship v1.6.7), game requires
   FW ≤ 13.60, enough free space (internal or external M.2).
