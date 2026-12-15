@@ -325,6 +325,12 @@ What was reverted on 2026-12-15:
 - Then upgrade: Settings → System → System Software Update → Update Now (fetches 14.10),
   or install a PUP from USB. The 2K27 disc's bundled `/mnt/disc/PS5/UPDATE/PS5UPDATE.PUP`
   is now safe to use too.
+- **CE-100030-4 during the 14.10 update (2026-12-15):** happens when the update runs
+  while the console is still jailbroken (kstuff patches active → PUP verification fails;
+  `/update/` was empty, no stale file). Fix: **full power off/on, do NOT run the exploit**
+  (the manuals override is gone, so the User's Guide no longer loads the exploit anyway),
+  then retry Settings → System → System Software Update. Fallback: USB PUP at
+  `PS5/UPDATE/PS5UPDATE.PUP` on an exFAT drive.
 - Left in place (harmless, no longer blocking anything): the hassio add-on
   `e6c4340c_ps5_relapse_host` + nginx server block `ps5-relapse.conf` (uninstall via
   `ha store apps uninstall` + delete the conf + restart nginx if desired); HA sensors/
