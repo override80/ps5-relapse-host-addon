@@ -144,9 +144,13 @@ Only dump discs you own. Keep the console offline (PSN requires FW 14.10).
 ## 5. Loading and running an .fpkg backup
 
 - A PS5 game backup is a **`.fpkg`** (fake-signed). `.pkg` = official/homebrew
-  package (e.g. ItemzFlow) — game backups are never `.pkg`. If a dump was
-  misnamed `.pkg`, rename to `.fpkg` (same container, magic `7F 43 4E 54`).
-- **Where**: `.fpkg` at the **root of an exFAT USB stick**.
+  package (e.g. ItemzFlow) — game backups are never `.pkg`. If a backup was
+  misnamed `.pkg`, rename to `.fpkg` — same container, PS5 magic `7F 46 49 48`
+  (`\x7fFIH`; PS4 uses `7F 43 4E 54`). Example: the two files on the 2TB exFAT
+  drive were renamed to `UP1018-PPSA01593_00-HOGWARTSLEGACY01-A0100-V0100.fpkg`
+  and `UP2470-PPSA02100_00-STRAYSIEA0000000-A0105-V0105.fpkg`.
+- **Where**: `.fpkg` at the **root of an exFAT USB stick** (the 2TB drive is
+  already exFAT — PS5-readable as-is).
 - **How**: PS5 jailbroken with **kstuff + etaHEN loaded** → etaHEN package installer
   (Settings → etaHEN / PKG prompt) → pick USB → install. ItemzFlow's PKG installer
   works too.
