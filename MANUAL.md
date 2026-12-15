@@ -249,6 +249,23 @@ gives a browser Payload Manager on :8084.
   5. Launch from the home screen. Offline modes only (Play Now/MyNBA/The W/Learn2K);
      everything else needs PSN.
   Optionally uninstall the disc-installed app first (PS5_Uninstaller) to avoid two tiles.
+- **Exact working recipe for 2K27 on 13.60 (done 2026-12-15, internal /data, no USB needed):**
+  1. Send `ps5-app-dumper_v2.10.elf` → web UI `http://10.11.12.74:8081`. Pairing: the
+     6-digit code is on the TV; or read it via shsrv:
+     `http2_get http://127.0.0.1:8081/api/whb/access?token=` (local = trusted, returns code),
+     then `POST /api/whb/unlock {code}` → token.
+  2. `POST /api/launch {title:"PPSA35889", force:1, token}` (suspends the running game),
+     wait ~25 s for it to mount, then `POST /api/dump {app:"PPSA35889-app0", target:"/data", token}`.
+     Dump lands at `/data/homebrew/ps5-app-dumper/dumps/PPSA35889-app0_NBA_2K27` (~300 GB
+     decrypted; /data needs ~320 GB free).
+  3. `mv` the dump folder to `/data/etaHEN/games/` (via shsrv).
+  4. Send `ShadowMountPlus_1.7beta11.elf` → its API on `http://10.11.12.74:10101/api/v1`:
+     `POST /games` (list), `POST /games/mount {title_id:"PPSA35889"}` (default mode; ro/rw
+     modes 501 via API — R/W button is UI-only), and the Learn2K fix:
+     `POST /games/fakelib {title_id:"PPSA35889", mode:"emulators"}` (applies next launch;
+     = delete libScePlayGo.sprx from fakelib, keep AMPR emu).
+  5. Resume the previous game via `POST /api/launch {title:"PPSA01325", force:1, token}`,
+     then launch 2K27 from its home-screen tile.
 - **Disc-bundled PUP warning:** game discs can carry `/mnt/disc/PS5/UPDATE/PS5UPDATE.PUP`
   (2K27 disc has a 2 GB one). NEVER install it — it's a newer FW and kills the jailbreak.
   The DNS block does not cover disc PUPs; the pin script only cleans `/update/`.
