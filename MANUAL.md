@@ -230,6 +230,18 @@ gives a browser Payload Manager on :8084.
   `feu01.ps5.update.playstation.net → <akamai IP>` (resolve via
   `https://1.1.1.1/dns-query?name=feu01.ps5.update.playstation.net&type=A`), delete it
   again afterwards.
+- **Game patch CDN also blocked (2026-12-15, after 2K27 incident):** host overrides →
+  `127.0.0.2` for `gst.prod.dl.playstation.net`, `sgst.prod.dl.playstation.net`,
+  `gs2.ww.prod.dl.playstation.net`, `gs-sec.ww.np.dl.playstation.net`,
+  `gs2-sec.ww.prod.dl.playstation.net` (PS5/PS4 patch metadata + pkg). Controller
+  firmware (`fwupdater.dl.playstation.net`) and RNPS feature updates still resolve.
+  Verified: all five → 127.0.0.2, fwupdater resolves, manuals → 10.11.12.98.
+- **2K27 incident (2026-12-15):** while the update check was allowed, the console
+  downloaded the latest 2K27 pkg from `gst.prod.dl.playstation.net` (119 GB, full
+  re-download) — that version requires FW > 13.60, so the game then forced a system
+  upgrade and would not start. **Fix:** Settings → Storage → Games → delete NBA 2K27,
+  re-insert the disc → base version installs from disc (runs on 13.60). With the patch
+  hosts now blocked, it won't re-download. Never confirm update prompts (✕).
 - **Safety of game-only updates:** the patch itself is fine to install with kstuff
   loaded, BUT (a) check the patch's required FW first — if it needs > 13.60 the game
   won't launch while jailbroken (the feu01 XML lists per-game minimum FW); (b) any
