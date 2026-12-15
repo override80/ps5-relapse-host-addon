@@ -309,9 +309,36 @@ Never repoint AdGuard's upstream away from 10.11.12.254.
 - Install ItemzFlow, ps5debug-NG, CheatRunner, BackPork, emulators, themes.
 - `--full` pin (edits console `/etc/hosts`) — needs kstuff/etaHEN loaded first.
 
-## 12. Rollback
+## 12. Rollback / giving up (DONE 2026-12-15 — user chose to upgrade FW to 14.x)
 
-- pfSense: delete Domain Override id 0 (Host Override id 7 already deleted) → Apply.
+**WARNING: FW 14.x has no public exploit and no downgrade — the jailbreak is permanently
+lost on this console. Folder dumps (Stray, 2K27) and fake-signed installs stop launching.**
+
+What was reverted on 2026-12-15:
+- pfSense DNS Resolver: deleted Domain Override `update.playstation.net → 127.0.0.2` and
+  ALL game-patch host overrides (`gst`/`sgst.prod.dl`, `gs2`/`gs2-sec.ww.prod.dl`,
+  `gs-sec.ww.np.dl` → 127.0.0.2). The `manuals.playstation.net → 10.11.12.98` exploit
+  host override was also removed. Verified: all playstation.net hosts resolve to real IPs.
+  No firewall rules ever blocked the PS5 (default allow LAN→any) — nothing to revert there.
+- Console: `ps5-fw-unpin.py --host 10.11.12.74` run (no --full pin had been applied).
+  Re-enable **Settings → System → System Software and Updates → Automatic Downloads → On**.
+- Then upgrade: Settings → System → System Software Update → Update Now (fetches 14.10),
+  or install a PUP from USB. The 2K27 disc's bundled `/mnt/disc/PS5/UPDATE/PS5UPDATE.PUP`
+  is now safe to use too.
+- Left in place (harmless, no longer blocking anything): the hassio add-on
+  `e6c4340c_ps5_relapse_host` + nginx server block `ps5-relapse.conf` (uninstall via
+  `ha store apps uninstall` + delete the conf + restart nginx if desired); HA sensors/
+  automations for ports 9021/2323 (will just read offline — disable them in
+  PS5-HA-SNIPPETS.yaml); the exploit site files in this repo.
+- Cleanup on the console after upgrade (won't run without jailbreak, free the space):
+  `/data/etaHEN/games/PPSA35889-app0_NBA_2K27` (~300 GB), `/data/homebrew/ps5-app-dumper/`,
+  `/data/homebrew/PPSA99180`, `/data/homebrew/PPSA99986`, `/data/shadowmount/`, and the
+  fake-signed installs in `/user/app/` (Stray PPSA02100 — delete via Settings → Storage).
+  The disc-installed NBA 2K27 base version keeps working on 14.x normally.
+- To re-create the exploit setup on a FUTURE console (must be FW ≤ 13.60): re-add pfSense
+  Host Override `manuals.playstation.net → <hassio IP>`, re-add Domain Override
+  `update.playstation.net → 127.0.0.2`, install this add-on from
+  `github.com/override80/ps5-relapse-host-addon`, add the nginx server block, and follow §0.
 - **Disable debug menus ("debugs off")**: edit `/data/etaHEN/config-1360-port.ini`
   (via FTP :2121) → `PS5Debug=0` (hides Debug Settings) and `toolbox_auto_start=0`
   (toolbox doesn't auto-open); both take effect on next etaHEN start. If the
