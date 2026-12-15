@@ -80,6 +80,9 @@ groups`, hard-reset the PS5 (hold power ~10 s) and retry.
   `79f232e2067d6ff54ffc0a6758608c5220ae559d4b4c708d2ea8ae6a439dccb5`),
   extract, copy the `PPSA99180` **folder** to the USB root, then on the PS5 use
   websrv (:8084) to copy `/mnt/usbX/PPSA99180` → `/data/homebrew/PPSA99180`.
+  Alternative without touching the USB: push the extracted folder straight to the
+  console over FTP (ftpsrv :2121) into `/data/homebrew/PPSA99180` — e.g. from a Mac
+  with python3 `ftplib` walking the local folder (209 files for v01.101.000).
   Needs kstuff + elfldr (9021) + ShadowMountPlus loaded. Then launch the
   **PKG Folderizer** app from the home screen, pick the game pkg, choose output
   drive/format (folder → `/data/etaHEN/games/` internal or `/mnt/usbX/etaHEN/games/`
