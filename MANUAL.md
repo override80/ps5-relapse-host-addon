@@ -236,6 +236,22 @@ gives a browser Payload Manager on :8084.
   `gs2-sec.ww.prod.dl.playstation.net` (PS5/PS4 patch metadata + pkg). Controller
   firmware (`fwupdater.dl.playstation.net`) and RNPS feature updates still resolve.
   Verified: all five → 127.0.0.2, fwupdater resolves, manuals → 10.11.12.98.
+- **13.60 game-launch method (folder dump + ShadowMountPlus, from the 13.60 megathread):**
+  on 13.60, installed apps/fpkgs often fail to launch (CE-100022-5) or get stuck
+  (2K27 → Learn2K only). The working method is a **folder dump on exFAT USB**:
+  1. Dump the disc with `ps5-app-dumper` (web UI :8081) → per-title folder at USB root
+  2. Move it to `/mnt/usbX/etaHEN/games/<TITLEID>/` (or `/data/etaHEN/games/` internal)
+  3. Load `ShadowMountPlus_1.7beta11.elf`, mount the game with the **R/W button**
+     (read-write permissions — 2K needs to write)
+  4. Via FTP/file manager: mounted game at `/mnt/shadowmount/<TITLEID>/` → in the
+     **`fakelib`** folder **delete `libScePlayGo.sprx`** (delete all of fakelib and
+     add the latest `libSceAmpr.sprx` if present) — this fixes "stuck on Learn2K"
+  5. Launch from the home screen. Offline modes only (Play Now/MyNBA/The W/Learn2K);
+     everything else needs PSN.
+  Optionally uninstall the disc-installed app first (PS5_Uninstaller) to avoid two tiles.
+- **Disc-bundled PUP warning:** game discs can carry `/mnt/disc/PS5/UPDATE/PS5UPDATE.PUP`
+  (2K27 disc has a 2 GB one). NEVER install it — it's a newer FW and kills the jailbreak.
+  The DNS block does not cover disc PUPs; the pin script only cleans `/update/`.
 - **2K27 incident (2026-12-15):** while the update check was allowed, the console
   downloaded the latest 2K27 pkg from `gst.prod.dl.playstation.net` (119 GB, full
   re-download) — that version requires FW > 13.60, so the game then forced a system
