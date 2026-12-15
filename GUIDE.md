@@ -64,6 +64,10 @@ hassio:443 nginx addon (core_nginx_proxy)
 Relapse add-on container (host_network) → /app/relapse (exploit site) on host :8082
 ```
 
+The served site is the **manos555555/Relapse-Exploit fork** (pre-flight offset
+verification + payload menu; reported 5/5 stable fresh boots on 13.60) instead of
+the archived upstream ntfargo repo. Same exploit chain, same ports.
+
 ## 2. Status quo (what is running right now)
 
 | Component | State | Where |
