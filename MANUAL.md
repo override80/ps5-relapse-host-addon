@@ -215,6 +215,24 @@ gives a browser Payload Manager on :8084.
 - Rule of thumb: never confirm an update screen (✕ to dismiss); 14.x kills the exploit.
 - FW 13.60 was installed offline via USB (verified PUP, MD5 06a74efce009503170b7add7fecfeb36);
   one-way, still jailbreakable.
+- **Game updates vs firmware block (2026-12-15):** the PS5 game-update *check* queries
+  `fXX01.ps5.update.playstation.net` (region eu → `feu01…`), which serves the XML
+  with latest FW + PUP URL + per-game minimum firmware — that host is under the
+  blocked domain, so update checks failed with a DNS error. Game patch *downloads*
+  come from `gst.prod.dl.playstation.net` / `sgst.prod.dl.playstation.net`
+  (`dl.playstation.net`) and were never blocked. Fix applied: **host override id 7**
+  `feu01.ps5.update.playstation.net → 184.25.52.237` (akamai IP resolved via DoH;
+  host overrides beat the domain override in Unbound). Now the update check works,
+  patches download, and the PUP host `dXX01.ps5.update.playstation.net` stays
+  SERVFAIL-blocked (verified). If the XML stops resolving (akamai IP rotation),
+  re-resolve via `https://1.1.1.1/dns-query?name=feu01.ps5.update.playstation.net&type=A`
+  and update host override id 7. To revert: delete host override id 7.
+- **Safety of game-only updates:** the patch itself is fine to install with kstuff
+  loaded, BUT (a) check the patch's required FW first — if it needs > 13.60 the game
+  won't launch while jailbroken (the feu01 XML lists per-game minimum FW); (b) any
+  PSN contact from a jailbroken console carries account/CID ban risk — never sign
+  into PSN on this console; CDN patch downloads without sign-in are the accepted
+  low-risk path. 2K27 roster/online updates need PSN → unavailable offline anyway.
 
 ## 9. AdGuard Home note
 
