@@ -50,3 +50,6 @@
 ## 1.5.5
 - Exploit page now mirrors every log line to the host (POST /__log); fetch the full log
   via GET /__log (add ?clear=1 to reset). serve_tls.py implements the endpoint.
+
+## 1.5.6
+- MANUAL.md (full day-to-day manual) added to the repo and the image at /app/MANUAL.md.

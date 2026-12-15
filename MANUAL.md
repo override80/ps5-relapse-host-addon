@@ -1,0 +1,288 @@
+# PS5 Jailbreak — Full Manual (Relapse exploit, FW 13.60)
+
+Everything about this setup: what was done, how it works, current status, day-to-day
+usage, backing up and loading your own discs, moving to a PS5 Pro, and rollback.
+
+- Add-on repo: `github.com/override80/ps5-relapse-host-addon` (installed on hassio as
+  `e6c4340c_ps5_relapse_host`, `boot: auto`)
+- In-container docs: `/app/GUIDE.md`, `/app/TOOLS.md`, `/app/README.md`, this `MANUAL.md`
+- Staging copy on hassio: `/tmp/tools/new/ps5-exploit-host/`
+
+---
+
+## 0. QUICK START — next time you plug the PS5 in (full chain)
+
+**If the WebKit Autoloader pkg is installed** (autoload.txt = shsrv, kstuff,
+etaHEN): just power on, wait ~60 s — the exploit auto-runs and payloads load;
+HA sensors 9021/2323 turn on and the pin automation runs. Done.
+
+**If not yet installed** (manual chain):
+
+1. Power on the PS5 (wired if you want WoL). **Wait 30–60 s idle** after boot.
+2. PS5: Settings → Guide and Tips, Health and Safety, Other Information →
+   User's Guide → accept the self-signed cert → wait for
+   **`elfldr is listening on port 9021`**.
+3. On hassio, inside the add-on container:
+   ```bash
+   C=$(sudo docker ps --format '{{.Names}}' | grep ps5_relapse)
+   sudo docker exec -it "$C" bash
+   export PS5_HOST=10.11.12.74
+
+   # 0. exploit up? (elfldr listening on 9021)
+   nc -z -w 4 $PS5_HOST 9021 && echo "9021 OPEN" || echo "9021 CLOSED"
+
+   # 1. send payloads ("send" = stream the ELF bytes over TCP to port 9021;
+   #    the loader on the PS5 maps and executes it)
+   python3 /app/tools/send_payload.py $PS5_HOST 9021 /app/tools/shsrv-ps5.elf
+   python3 /app/tools/send_payload.py $PS5_HOST 9021 /app/tools/kstuff.elf      # before etaHEN
+   python3 /app/tools/send_payload.py $PS5_HOST 9021 /app/tools/etaHEN-2.5B.bin
+   # plain-nc equivalent:  nc -w 5 $PS5_HOST 9021 < /app/tools/shsrv-ps5.elf
+
+   # 2. verify the service came up
+   nc -z -w 4 $PS5_HOST 2323 && echo "shsrv OPEN" || echo "shsrv CLOSED"
+
+   # 3. shell on the console (type commands after connecting): nc $PS5_HOST 2323
+
+   # 4. pin the firmware
+   cd /app/tools/ps5-firmware-pin && python3 pin/ps5-fw-pin.py --host $PS5_HOST
+   ```
+4. Verify: `nc -z 10.11.12.74 9021` and `nc -z 10.11.12.74 2323` → OPEN; HA sensors on.
+   ("Send" = stream the ELF's bytes over TCP to port 9021; the loader on the PS5
+   maps and executes it. Full details: TOOLS.md "How sending a payload works".)
+5. PS5 (once): Automatic Downloads → System Software and Apps → **Off**.
+   Update screen ever appears → press ✕, never confirm.
+6. Then: dump discs (§4), install/run fpkg (§5), FTP/websrv (§6).
+
+**Reading the exploit log:** the page mirrors every log line to the host.
+After a run, from the Mac:
+```bash
+curl -sk --resolve manuals.playstation.net:443:10.11.12.98 https://manuals.playstation.net/__log
+# reset between runs: .../__log?clear=1
+```
+(or `sudo docker exec $C cat /app/relapse/exploit-log.txt` on hassio)
+
+**If it fails** (kernel panic → force reboot; on PS5 press power **twice** to
+restart after a panic): hard-reset, wait 30–60 s (or "warm the kernel": open and
+close a game first), reopen the User's Guide, retry — a few attempts are normal.
+
+**To automate fully later**: send `webkit-autoloader-installer_v0.8.4.elf` once,
+put shsrv/kstuff/etaHEN in `/data/ps5_autoloader/autoload.txt`, keep the HA
+payload automation disabled.
+
+---
+
+## 1. What this is
+
+A **tethered** jailbreak of a PS5 (firmware **13.60** after the USB upgrade) using
+the public **Relapse** exploit chain (WebKit browser bug + `aio_multi_wait` kernel
+UAF). Relapse supports FW **7.00–13.60** on PS5 and PS5 Pro. The exploit page is
+served from a Home Assistant add-on on the hassio server, fronted by the nginx
+add-on under the hostname `manuals.playstation.net` — the URL the PS5 User's
+Guide loads.
+
+```
+PS5 (10.11.12.74)
+  │  User's Guide → https://manuals.playstation.net   (SNI = manuals.playstation.net)
+  │  pfSense DNS host override: manuals.playstation.net → 10.11.12.98
+  ▼
+hassio:443  nginx add-on (core_nginx_proxy)
+  │  custom server block: /usr/share/hassio/share/nginx/nginx_proxy/ps5-relapse.conf
+  │  self-signed cert:   /usr/share/hassio/ssl/manuals_{fullchain,privkey}.pem
+  ▼  proxy_pass http://10.11.12.98:8082
+Relapse add-on container (host_network) → /app/relapse on host port 8082
+```
+
+## 2. Status quo
+
+| Component | State |
+|---|---|
+| Add-on `ps5_relapse_host` | started, boot:auto; container `app_e6c4340c_ps5_relapse_host`; host ports 8082/8444 |
+| nginx server block | `/usr/share/hassio/share/nginx/nginx_proxy/ps5-relapse.conf` (customize already enabled) |
+| Self-signed cert | `/usr/share/hassio/ssl/manuals_fullchain.pem` + `manuals_privkey.pem`, CN=manuals.playstation.net |
+| pfSense host override | id 7: `manuals.playstation.net → 10.11.12.98` (Services → DNS Resolver → Host Overrides) |
+| pfSense update block | id 0: domain override `update.playstation.net → 127.0.0.2` (Domain Overrides) — blocks ALL Sony console firmware update servers; game/controller content hosts NOT blocked (verified) |
+| PS5 | 10.11.12.74 (DHCP reservation `ps5`, MAC b4:1f:4d:f2:84:f8), FW 13.60, on pfSense DNS (NOT on the AdGuard list — see §9) |
+| AdGuard Home | 10.11.12.98:53, upstream = pfSense (10.11.12.254); parental filter blocks the `playstation` service |
+| Exploit log capture | page beacons each log line to `POST /__log`; read via `GET /__log` (addon v1.5.5+) |
+
+Verify anytime: `curl -k --resolve manuals.playstation.net:443:10.11.12.98 https://manuals.playstation.net/`
+→ PS5-Relapse page.
+
+## 3. Day-to-day: jailbreak routine (redo after every full PS5 boot)
+
+See §0 — same steps. Troubleshooting: `unexpected oid state`, hang at
+`checking aio groups`, or panic → hard-reset (power ×2 after panic) → retry.
+Guide shows 404 → add-on down (`ha apps info e6c4340c_ps5_relapse_host` on hassio).
+
+## 4. Backing up your own disc games
+
+Only dump discs you own. Keep the console offline (PSN requires FW 14.10).
+
+1. Plug an **exFAT USB drive** into the PS5.
+2. Send the dumper, drive it from any browser at `http://<ps5>:8081`:
+   ```bash
+   python3 /app/tools/send_payload.py $PS5_HOST 9021 /app/tools/ps5-app-dumper_v2.10.elf
+   ```
+   Pick the running title + destination drive → Start. Dump lands as a
+   **per-title folder at the USB root** (dumper is USB-only).
+
+**Folder map:**
+
+| What | Where |
+|---|---|
+| Disc dump output | USB root, per-title folder (exFAT drive in the PS5) |
+| `.fpkg` to install | **USB root** → etaHEN package installer |
+| Folder-format PS5 dumps (internal) | `/data/etaHen/games/` |
+| PS4 FPKG / PS5 DLC FPKG (internal) | `/data/etaHen/pkgs/` |
+| USB mounts on console | `/mnt/...` (via websrv/ftpsrv/shsrv) |
+
+## 5. Loading and running an .fpkg backup
+
+- A PS5 game backup is a **`.fpkg`** (fake-signed). `.pkg` = official/homebrew
+  package (e.g. ItemzFlow) — game backups are never `.pkg`. If a dump was
+  misnamed `.pkg`, rename to `.fpkg` (same container, magic `7F 43 4E 54`).
+- **Where**: `.fpkg` at the **root of an exFAT USB stick**.
+- **How**: PS5 jailbroken with **kstuff + etaHEN loaded** → etaHEN package installer
+  (Settings → etaHEN / PKG prompt) → pick USB → install. ItemzFlow's PKG installer
+  works too.
+- **Run**: the game icon appears on the home screen → select and launch.
+- Requirements: kstuff loaded (v1.15+ on FW > 11.60; we ship v1.6.7), game requires
+  FW ≤ 13.60, enough free space (internal or external M.2).
+- fpkg backups are fake-signed → they install on **any** jailbroken PS5 (useful
+  for a future PS5 Pro). Tethered: re-send kstuff+etaHEN after every full boot.
+
+## 6. File transfer / file manager
+
+```bash
+python3 /app/tools/send_payload.py $PS5_HOST 9021 /app/tools/websrv-ps5.elf  # HTTP file manager :8084
+python3 /app/tools/send_payload.py $PS5_HOST 9021 /app/tools/ftpsrv-ps5.elf  # FTP :2121 (full fs)
+# shsrv shell: nc $PS5_HOST 2323  (or telnet)
+```
+
+## 7. Tools (all in `/app/tools/` inside the container — see `/app/TOOLS.md`)
+
+`send_payload.py`, `shsrv-ps5.elf`, `kstuff.elf` v1.6.7, `etaHEN-2.5B.bin`,
+`ps5-app-dumper_v2.10.elf`, `ftpsrv-ps5.elf`, `websrv-ps5.elf`,
+`webkit-autoloader-installer_v0.8.4.elf`, `pldmgr_v0.6.3.elf` (Payload Manager, UI :8084),
+`ps5debug-NG_v1.3.2.elf`, `CheatRunner_v0.18.1.elf`, `ps5-backpork.elf`, `klogsrv-ps5.elf`,
+`elfldr-ps5-generic.elf`, `ps5-firmware-pin/`.
+Not bundled: ItemzFlow `.pkg` (https://pkg-zone.com/details/ITEM00001), ps5upload app
+(github.com/phantomptr/ps5upload), websrv emulator zips (CrispyDoom, DevilutionX,
+EDuke32, FBNeo, FFplay, LakeSnes…), `replace_icon.elf`/`themes_ps.elf`.
+
+**One-time QoL:** send `webkit-autoloader-installer_v0.8.4.elf` once → installs the
+WebKit Autoloader pkg on the console → exploit auto-runs at boot; add kstuff+etaHEN
+to `/data/ps5_autoloader/autoload.txt` to auto-load them. Then `pldmgr_v0.6.3.elf`
+gives a browser Payload Manager on :8084.
+
+## 8. Firmware update protection (pfSense)
+
+- Domain override id 0: `update.playstation.net → 127.0.0.2` — blocks every
+  `*.update.playstation.net` (PS3/PS4/PS5/Vita firmware servers). Verified blocked.
+- Game/controller updates use other hosts (store/CDN) and still work — verified.
+- The pin script additionally deletes any downloaded `/update/PS5UPDATE.PUP`.
+- **To disable the block:** Services → DNS Resolver → Domain Overrides → delete id 0 → Apply.
+- Rule of thumb: never confirm an update screen (✕ to dismiss); 14.x kills the exploit.
+- FW 13.60 was installed offline via USB (verified PUP, MD5 06a74efce009503170b7add7fecfeb36);
+  one-way, still jailbreakable.
+
+## 9. AdGuard Home note
+
+Keep the PS5 on **pfSense DNS** (plain DHCP — its reservation has no custom DNS).
+AdGuard's upstream is pfSense, so the update block holds for AdGuard clients too,
+but AdGuard's parental filter blocks the `playstation` service → via AdGuard
+`manuals.playstation.net` → 0.0.0.0 and the exploit page would NOT load. Do not add
+the PS5 to the AdGuard list; if ever needed, use per-client allow rules:
+`@@||playstation.net^$client=10.11.12.74` / `@@||playstation.com^$client=10.11.12.74`.
+Never repoint AdGuard's upstream away from 10.11.12.254.
+
+## 10. PS5 Pro / factory reset / moving backups
+
+- A PS5 Pro must **already be on FW ≤ 13.60** (14.x = no public exploit, no general
+  downgrade). Check Settings → System → System Software first; never update it.
+- New console → new IP → update the DHCP reservation and `PS5_HOST`.
+- Move `.fpkg` files via USB (exFAT root) or FTP; install on the target console with
+  etaHEN. Save data: Settings → Saved Data → Copy to USB (works without jailbreak),
+  or etaHEN/ItemzFlow save backup.
+- Factory reset wipes `/data` (keep dumps on USB); firmware unchanged → still
+  jailbreakable; re-run §0. The hassio side needs no changes.
+
+## 11. Optional / left to do
+
+- Install WebKit Autoloader + Payload Manager (§7) to remove manual per-boot steps.
+- Install ItemzFlow, ps5debug-NG, CheatRunner, BackPork, emulators, themes.
+- `--full` pin (edits console `/etc/hosts`) — needs kstuff/etaHEN loaded first.
+
+## 12. Rollback
+
+- pfSense: delete Domain Override id 0 and Host Override id 7 → Apply.
+- hassio: remove `/usr/share/hassio/share/nginx/nginx_proxy/ps5-relapse.conf` and
+  `/usr/share/hassio/ssl/manuals_*.pem`, restart nginx add-on, uninstall the add-on.
+- PS5: `python3 pin/ps5-fw-unpin.py --host 10.11.12.74` (while jailbroken).
+
+## 13. Game firmware requirements & in-game updates (e.g. NBA 2K26/2K27)
+
+- Newer games/updates increasingly require FW **14.00+** (e.g. Wolverine patch
+  1.001.005 → 13.60 disc / 14.00 digital). On this console, a disc needing higher
+  FW triggers a system-update prompt that our DNS block prevents → **such games are
+  unplayable while the console stays jailbroken**.
+- Check a game before buying: insert the disc and see if it prompts an update, or
+  dump it and read `SystemVer` in `param.sfo`.
+- Rule of thumb (GBAtemp): games/updates released on or before 2023-09-13 are
+  guaranteed ≤ 7.61; 2023-09-13 → 2023-10-26 may need 8.00+. Later releases climb
+  toward 13.60/14.00.
+- **Spider-Man (PS5 disc)**: SM1 Remastered / Miles Morales (2020–21) need ~4–6.x;
+  Spider-Man 2 (Oct 2023) base disc ~7–8.x → all run on 13.60 from disc. Patches
+  are PSN-only (unavailable offline), so you play the disc's base patch level.
+- **Uncharted: Legacy of Thieves Collection (PS5 disc, Jan 2022)** — the "4+5"
+  package is Uncharted 4 + The Lost Legacy: base ~6.x, PS5 patch 1.5.x ~7.x → runs
+  fine. Caveat: the cheap $10 PS4-disc *upgrade* needs the PS4 disc inserted to
+  verify; the standalone PS5 disc is self-contained.
+- **NBA 2K26**: base disc likely ran on 13.40; offline modes (Play Now, MyNBA,
+  The W, MyLEAGUE) work without internet; online modes need PSN.
+- **NBA 2K27** (released 2026-09-04, built against the 13.60-era SDK): disc
+  `SystemVer` likely 13.60 → runs on this console now (after the 13.60 upgrade);
+  verify by inserting the disc / reading `param.sfo`. Even then: online modes need
+  PSN (14.10) → offline only, and 2K games often require online validation for
+  many modes. Roster updates are delivered via 2K's in-game service (needs PSN) →
+  **not available offline**; scene patch tools only cover PSN patch PKGs ≤ your FW,
+  not 2K rosters.
+
+## 14. Safety notes
+
+Dump/load only games you own. Stay offline. The jailbreak is tethered and can crash
+the console — expect occasional hard resets (press power twice after a panic).
+Never install a firmware update.
+
+## 15. Monitoring & managing the PS5 from Home Assistant (LAN-only)
+
+Snippets: `PS5-HA-SNIPPETS.yaml` (see repo root / Desktop).
+
+- **Presence**: UniFi integration `device_tracker` for MAC `b4:1f:4d:f2:84:f8`, or a
+  `ping` binary sensor (PS5 answers ICMP only when fully on).
+- **State sensors**: `command_line` binary sensors probing ports — 9021 (jailbroken),
+  2323 (shsrv), 2121 (ftp), 8084 (websrv).
+- **Auto-payload automation**: when 9021 flips on, HA can send shsrv/kstuff/etaHEN
+  via `nc` automatically — but if the console's **WebKit Autoloader** pkg is
+  installed (autoload.txt: shsrv, kstuff, etaHEN), keep that HA automation
+  **disabled** (`enabled: false` in the snippets) to avoid double-loading payloads.
+- **Auto-pin**: when the 2323 (shsrv) sensor flips on, HA runs `ps5-fw-pin.py`
+  automatically (copy `tools/ps5-firmware-pin` to `/config/ps5-tools/` first).
+- **Existing integrations to reuse instead of writing our own**:
+  - `Phynix88/ps5-hass` (+ `ps5-hass-payload`, HACS/Marketplace) — LAN integration with
+    a media_player and **payload switches** (start/stop ftpsrv etc. from HA).
+  - `Marice/ps5-homeassistant` — on-console payload publishing temps/power/FPS/current
+    game over **MQTT with HA discovery** (needs the Mosquitto broker addon) → a "PS5"
+    device appears by itself. Best monitoring option.
+  - The `ps5-mqtt` family (FunkeyFlo, SaurabhK0001, …) and `ha-ps5`/`ha-playstation`
+    talk to **PSN** — not usable for a LAN-only console.
+- **Custom integration vs snippets**: not worth building your own yet — ps5-hass +
+  MQTT discovery + these snippets cover it. Revisit only if you need custom entities
+  beyond that; then scaffold a private repo under github.com/override80.
+- **Wake-on-LAN**: works only over **wired Ethernet** (magic packet needs the link
+  pulse; WiFi NICs don't listen in low-power). Your PS5 is on WiFi → WoL won't work
+  reliably; plug it into a switch if you want HA `wake_on_lan`. On the PS5 enable:
+  Settings → System → Power Saving → Rest Mode → "Stay Connected to the Internet"
+  + "Enable Turning On PS5 from Network".
+- **Wired vs WiFi**: protections (DNS update block, PSN FW gate, exploit redirect) are
+  connection-type independent — wired only adds WoL + faster LAN transfers.
